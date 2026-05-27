@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 订单表 MyBatis XML 映射文件 -->
+<mapper namespace="com.example.dormdryer.mapper.OrderMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.dormdryer.entity.Order">
+        <id     column="id"          property="id"/>
+        <result column="order_no"    property="orderNo"/>
+        <result column="user_id"     property="userId"/>
+        <result column="dryer_id"    property="dryerId"/>
+        <result column="start_time"  property="startTime"/>
+        <result column="end_time"    property="endTime"/>
+        <result column="duration"    property="duration"/>
+        <result column="amount"      property="amount"/>
+        <result column="status"      property="status"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 根据用户ID查询订单列表 -->
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT * FROM `order` WHERE user_id = #{userId} ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据ID查询订单 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM `order` WHERE id = #{id}
+    </select>
+
+    <!-- 根据订单编号查询订单 -->
+    <select id="findByOrderNo" resultMap="BaseResultMap">
+        SELECT * FROM `order` WHERE order_no = #{orderNo}
+    </select>
+
+    <!-- 创建订单 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `order` (order_no, user_id, dryer_id, start_time, end_time, duration, amount, status)
+        VALUES (#{orderNo}, #{userId}, #{dryerId}, #{startTime}, #{endTime}, #{duration}, #{amount}, #{status})
+    </insert>
+
+    <!-- 更新订单状态 -->
+    <update id="updateStatus">
+        UPDATE `order` SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <!-- 查询所有订单（管理员用） -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM `order` ORDER BY create_time DESC
+    </select>
+
+</mapper>

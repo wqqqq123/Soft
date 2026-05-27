@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>启动烘干 - 宿舍烘干机管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/student/index">烘干机管理系统</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/student/index">首页</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/dryer-list">设备列表</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/student/start-dryer">启动烘干</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/my-orders">我的订单</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/reserve-dryer">预约设备</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/my-reservations">我的预约</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/report-fault">故障上报</a></li>
+                <li class="nav-item"><a class="nav-link text-warning" href="/api/user/logout">退出</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h3 class="mb-4">启动烘干</h3>
+
+    <div class="row">
+        <!-- 左侧：选择设备和时长 -->
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white"><strong>第一步：选择设备和时长</strong></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">选择烘干机 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="dryerSelect">
+                            <option value="">-- 加载中... --</option>
+                        </select>
+                        <div class="form-text">只显示当前空闲的设备</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">烘干时长 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="durationSelect" onchange="updateAmount()">
+                            <option value="30">30分钟 - 0.50元</option>
+                            <option value="60">60分钟 - 1.00元</option>
+                            <option value="90">90分钟 - 1.50元</option>
+                            <option value="120">120分钟 - 2.00元</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 p-3 bg-light rounded">
+                        <h5 class="mb-2">计费说明</h5>
+                        <p class="mb-0 text-muted">0.5元/30分钟，不足30分钟按30分钟计算。</p>
+                        <p class="mb-0 text-muted">例如：45分钟按60分钟计费（1.00元）</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：费用预览和支付 -->
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white"><strong>第二步：确认并支付</strong></div>
+                <div class="card-body">
+                    <div class="mb-3 p-3 bg-light rounded text-center">
+                        <p class="mb-1">预计费用</p>
+                        <h2 class="text-primary mb-0" id="amountDisplay">0.50</h2>
+                        <p class="text-muted mb-0">元</p>
+                    </div>
+                    <button class="btn btn-primary w-100 btn-lg" onclick="createOrder()">
+                        确认启动
+                    </button>
+                    <div class="mt-3 p-3 bg-warning bg-opacity-10 rounded d-none" id="paySection">
+                        <p class="mb-2">订单号：<strong id="orderNoDisplay"></strong></p>
+                        <p class="mb-2">金额：<strong id="orderAmountDisplay"></strong> 元</p>
+                        <button class="btn btn-success w-100" onclick="payOrder()">立即支付</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="alertBox" class="alert alert-warning mt-3 d-none"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    var currentOrderId = null;
+
+    // 加载空闲设备
+    function loadIdleDryers() {
+        fetch('/api/dryer/idle')
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                var select = document.getElementById('dryerSelect');
+                if (data.code === 200 && data.data.length > 0) {
+                    select.innerHTML = '<option value="">-- 请选择设备 --</option>';
+                    data.data.forEach(function(d) {
+                        select.innerHTML += '<option value="' + d.id + '">'
+                            + d.dryerNo + ' - ' + d.location + ' (' + d.brand + ')</option>';
+                    });
+                } else {
+                    select.innerHTML = '<option value="">当前没有空闲设备</option>';
+                }
+            });
+    }
+
+    // 更新费用显示
+    function updateAmount() {
+        var duration = document.getElementById('durationSelect').value;
+        fetch('/api/order/calculate?duration=' + duration)
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.code === 200) {
+                    document.getElementById('amountDisplay').textContent = data.data.toFixed(2);
+                }
+            });
+    }
+
+    // 创建订单
+    function createOrder() {
+        var dryerId = document.getElementById('dryerSelect').value;
+        var duration = document.getElementById('durationSelect').value;
+        if (!dryerId) { showAlert('请先选择一台空闲设备', 'warning'); return; }
+        if (!duration) { showAlert('请选择烘干时长', 'warning'); return; }
+
+        var formData = new URLSearchParams();
+        formData.append('dryerId', dryerId);
+        formData.append('duration', duration);
+
+        fetch('/api/order/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.code === 200) {
+                currentOrderId = data.data.id;
+                document.getElementById('orderNoDisplay').textContent = data.data.orderNo;
+                document.getElementById('orderAmountDisplay').textContent = data.data.amount;
+                document.getElementById('paySection').classList.remove('d-none');
+                showAlert('订单创建成功，请支付', 'success');
+            } else {
+                showAlert(data.message, 'danger');
+            }
+        });
+    }
+
+    // 支付订单
+    function payOrder() {
+        if (!currentOrderId) return;
+        fetch('/api/order/pay/' + currentOrderId, { method: 'POST' })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.code === 200) {
+                    alert('支付成功！烘干机已启动，请及时取衣。');
+                    window.location.href = '/student/my-orders';
+                } else {
+                    showAlert(data.message, 'danger');
+                }
+            });
+    }
+
+    function showAlert(msg, type) {
+        var box = document.getElementById('alertBox');
+        box.textContent = msg;
+        box.className = 'alert alert-' + type + ' mt-3';
+    }
+
+    loadIdleDryers();
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>故障上报 - 宿舍烘干机管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/student/index">烘干机管理系统</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/student/index">首页</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/dryer-list">设备列表</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/start-dryer">启动烘干</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/my-orders">我的订单</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/reserve-dryer">预约设备</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/my-reservations">我的预约</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/student/report-fault">故障上报</a></li>
+                <li class="nav-item"><a class="nav-link text-warning" href="/api/user/logout">退出</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h3 class="mb-4">故障上报</h3>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-danger text-white"><strong>上报设备故障</strong></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="dryerSelect" class="form-label">选择设备 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="dryerSelect">
+                            <option value="">-- 加载中... --</option>
+                        </select>
+                        <div class="form-text">请选择出现故障的烘干机</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">故障描述 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" rows="5"
+                                  placeholder="请详细描述设备故障现象，如：无法启动、噪音大、烘干效果差等..."
+                                  maxlength="500" required></textarea>
+                        <div class="form-text">最多500字（<span id="charCount">0</span>/500）</div>
+                    </div>
+                    <button class="btn btn-danger w-100" onclick="submitReport()">提交报修</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white"><strong>我的报修记录</strong></div>
+                <div class="card-body">
+                    <div id="myReportsList">
+                        <p class="text-center text-muted py-4">加载中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="alertBox" class="alert mt-3 d-none"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 字数统计
+    document.getElementById('description').addEventListener('input', function() {
+        document.getElementById('charCount').textContent = this.value.length;
+    });
+
+    // 加载所有设备
+    fetch('/api/dryer/list')
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            var select = document.getElementById('dryerSelect');
+            if (data.code === 200) {
+                select.innerHTML = '<option value="">-- 请选择设备 --</option>';
+                data.data.forEach(function(d) {
+                    select.innerHTML += '<option value="' + d.id + '">'
+                        + d.dryerNo + ' - ' + d.location + '</option>';
+                });
+            }
+        });
+
+    // 加载我的报修记录
+    function loadMyReports() {
+        fetch('/api/fault/my')
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                var container = document.getElementById('myReportsList');
+                if (data.code === 200 && data.data.length > 0) {
+                    var html = '<div class="list-group">';
+                    data.data.forEach(function(r) {
+                        html += '<div class="list-group-item">';
+                        html += '<div class="d-flex justify-content-between">';
+                        html += '<strong>' + (r.dryerNo || '设备' + r.dryerId) + '</strong>';
+                        html += '<span class="badge ' + r.statusBadgeClass + '">' + r.statusText + '</span>';
+                        html += '</div>';
+                        html += '<small class="text-muted">' + r.description + '</small>';
+                        html += '<br><small class="text-muted">报修时间：' + (r.createTime || '-') + '</small>';
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p class="text-center text-muted py-4">暂无报修记录</p>';
+                }
+            });
+    }
+
+    function submitReport() {
+        var dryerId = document.getElementById('dryerSelect').value;
+        var description = document.getElementById('description').value.trim();
+
+        if (!dryerId) { showAlert('请选择一台设备', 'warning'); return; }
+        if (!description) { showAlert('请输入故障描述', 'warning'); return; }
+
+        var formData = new URLSearchParams();
+        formData.append('dryerId', dryerId);
+        formData.append('description', description);
+
+        fetch('/api/fault/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.code === 200) {
+                alert('故障上报成功！');
+                document.getElementById('description').value = '';
+                document.getElementById('charCount').textContent = '0';
+                loadMyReports();
+            } else {
+                showAlert(data.message, 'danger');
+            }
+        });
+    }
+
+    function showAlert(msg, type) {
+        var box = document.getElementById('alertBox');
+        box.textContent = msg;
+        box.className = 'alert alert-' + type + ' mt-3';
+        box.classList.remove('d-none');
+    }
+
+    loadMyReports();
+</script>
+</body>
+</html>

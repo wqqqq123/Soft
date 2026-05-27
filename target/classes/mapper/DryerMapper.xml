@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 烘干机设备表 MyBatis XML 映射文件 -->
+<mapper namespace="com.example.dormdryer.mapper.DryerMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.dormdryer.entity.Dryer">
+        <id     column="id"            property="id"/>
+        <result column="dryer_no"      property="dryerNo"/>
+        <result column="location"      property="location"/>
+        <result column="status"        property="status"/>
+        <result column="brand"         property="brand"/>
+        <result column="model"         property="model"/>
+        <result column="purchase_date" property="purchaseDate"/>
+        <result column="description"   property="description"/>
+        <result column="create_time"   property="createTime"/>
+    </resultMap>
+
+    <!-- 查询所有设备 -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM dryer ORDER BY dryer_no ASC
+    </select>
+
+    <!-- 根据ID查询设备 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM dryer WHERE id = #{id}
+    </select>
+
+    <!-- 根据状态查询设备列表 -->
+    <select id="findByStatus" resultMap="BaseResultMap">
+        SELECT * FROM dryer WHERE status = #{status} ORDER BY dryer_no ASC
+    </select>
+
+    <!-- 添加设备 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dryer (dryer_no, location, status, brand, model, purchase_date, description)
+        VALUES (#{dryerNo}, #{location}, #{status}, #{brand}, #{model}, #{purchaseDate}, #{description})
+    </insert>
+
+    <!-- 更新设备信息 -->
+    <update id="update">
+        UPDATE dryer
+        SET dryer_no      = #{dryerNo},
+            location      = #{location},
+            status        = #{status},
+            brand         = #{brand},
+            model         = #{model},
+            purchase_date = #{purchaseDate},
+            description   = #{description}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新设备状态 -->
+    <update id="updateStatus">
+        UPDATE dryer SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <!-- 删除设备 -->
+    <delete id="deleteById">
+        DELETE FROM dryer WHERE id = #{id}
+    </delete>
+
+</mapper>

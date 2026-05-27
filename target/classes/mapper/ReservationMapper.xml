@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 预约表 MyBatis XML 映射文件 -->
+<mapper namespace="com.example.dormdryer.mapper.ReservationMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.dormdryer.entity.Reservation">
+        <id     column="id"           property="id"/>
+        <result column="user_id"      property="userId"/>
+        <result column="dryer_id"     property="dryerId"/>
+        <result column="reserve_time" property="reserveTime"/>
+        <result column="status"       property="status"/>
+        <result column="create_time"  property="createTime"/>
+        <!-- 关联字段 -->
+        <result column="real_name"    property="realName"/>
+        <result column="dryer_no"     property="dryerNo"/>
+        <result column="location"     property="location"/>
+    </resultMap>
+
+    <!-- 根据用户ID查询预约列表（关联查询用户名和设备信息） -->
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT r.*, u.real_name, d.dryer_no, d.location
+        FROM reservation r
+        LEFT JOIN `user` u ON r.user_id = u.id
+        LEFT JOIN dryer d ON r.dryer_id = d.id
+        WHERE r.user_id = #{userId}
+        ORDER BY r.create_time DESC
+    </select>
+
+    <!-- 根据ID查询预约 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT r.*, u.real_name, d.dryer_no, d.location
+        FROM reservation r
+        LEFT JOIN `user` u ON r.user_id = u.id
+        LEFT JOIN dryer d ON r.dryer_id = d.id
+        WHERE r.id = #{id}
+    </select>
+
+    <!-- 查询指定设备在指定时间范围内是否有预约冲突
+         (检查是否有预约时间在 [startTime, endTime] 范围内的预约) -->
+    <select id="findConflict" resultMap="BaseResultMap">
+        SELECT * FROM reservation
+        WHERE dryer_id = #{dryerId}
+          AND status = 0
+          AND reserve_time BETWEEN #{startTime} AND #{endTime}
+    </select>
+
+    <!-- 创建预约 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO reservation (user_id, dryer_id, reserve_time, status)
+        VALUES (#{userId}, #{dryerId}, #{reserveTime}, #{status})
+    </insert>
+
+    <!-- 更新预约状态 -->
+    <update id="updateStatus">
+        UPDATE reservation SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <!-- 查询所有预约（管理员用） -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT r.*, u.real_name, d.dryer_no, d.location
+        FROM reservation r
+        LEFT JOIN `user` u ON r.user_id = u.id
+        LEFT JOIN dryer d ON r.dryer_id = d.id
+        ORDER BY r.create_time DESC
+    </select>
+
+</mapper>

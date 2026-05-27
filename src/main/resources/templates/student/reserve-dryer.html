@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预约设备 - 宿舍烘干机管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/student/index">烘干机管理系统</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/student/index">首页</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/dryer-list">设备列表</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/start-dryer">启动烘干</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/my-orders">我的订单</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/student/reserve-dryer">预约设备</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/my-reservations">我的预约</a></li>
+                <li class="nav-item"><a class="nav-link" href="/student/report-fault">故障上报</a></li>
+                <li class="nav-item"><a class="nav-link text-warning" href="/api/user/logout">退出</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h3 class="mb-4">预约烘干机</h3>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning"><strong>预约信息</strong></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="dryerSelect" class="form-label">选择设备 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="dryerSelect">
+                            <option value="">-- 加载中... --</option>
+                        </select>
+                        <div class="form-text">只能预约空闲状态的设备</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reserveTime" class="form-label">预约时间 <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control" id="reserveTime">
+                        <div class="form-text">请选择未来的时间，预约时间前后30分钟内不能有其他预约</div>
+                        <div class="form-text text-danger" id="timeHint" style="display:none;">
+                            提示：当前时间最少需在10分钟后
+                        </div>
+                    </div>
+                    <button class="btn btn-warning w-100" onclick="createReservation()">确认预约</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white"><strong>预约说明</strong></div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">1. 选择一台空闲的烘干机设备</li>
+                        <li class="list-group-item">2. 选择您希望使用的预约时间</li>
+                        <li class="list-group-item">3. 同一设备前后30分钟内不能有重叠预约</li>
+                        <li class="list-group-item">4. 预约成功后设备状态将变为"已预约"</li>
+                        <li class="list-group-item">5. 预约时间前10分钟会有提醒</li>
+                        <li class="list-group-item">6. 如果不需要，可以随时取消预约</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="alertBox" class="alert mt-3 d-none"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 设置datetime-local的最小值为当前时间+10分钟
+    var now = new Date();
+    now.setMinutes(now.getMinutes() + 10);
+    var minTime = now.toISOString().slice(0, 16);
+    document.getElementById('reserveTime').setAttribute('min', minTime);
+
+    // 加载空闲设备
+    fetch('/api/dryer/idle')
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            var select = document.getElementById('dryerSelect');
+            if (data.code === 200 && data.data.length > 0) {
+                select.innerHTML = '<option value="">-- 请选择设备 --</option>';
+                data.data.forEach(function(d) {
+                    select.innerHTML += '<option value="' + d.id + '">'
+                        + d.dryerNo + ' - ' + d.location + '</option>';
+                });
+            } else {
+                select.innerHTML = '<option value="">当前没有空闲设备</option>';
+            }
+        });
+
+    function createReservation() {
+        var dryerId = document.getElementById('dryerSelect').value;
+        var reserveTime = document.getElementById('reserveTime').value;
+
+        if (!dryerId) { showAlert('请选择一台空闲设备', 'warning'); return; }
+        if (!reserveTime) { showAlert('请选择预约时间', 'warning'); return; }
+
+        // 格式化时间为 yyyy-MM-dd HH:mm
+        var formatted = reserveTime.replace('T', ' ');
+
+        var formData = new URLSearchParams();
+        formData.append('dryerId', dryerId);
+        formData.append('reserveTime', formatted);
+
+        fetch('/api/reservation/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.code === 200) {
+                alert('预约成功！');
+                window.location.href = '/student/my-reservations';
+            } else {
+                showAlert(data.message, 'danger');
+            }
+        });
+    }
+
+    function showAlert(msg, type) {
+        var box = document.getElementById('alertBox');
+        box.textContent = msg;
+        box.className = 'alert alert-' + type + ' mt-3';
+        box.classList.remove('d-none');
+    }
+</script>
+</body>
+</html>

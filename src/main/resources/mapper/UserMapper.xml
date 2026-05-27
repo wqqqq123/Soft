@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 用户表 MyBatis XML 映射文件 -->
+<mapper namespace="com.example.dormdryer.mapper.UserMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.dormdryer.entity.User">
+        <id     column="id"          property="id"/>
+        <result column="username"    property="username"/>
+        <result column="password"    property="password"/>
+        <result column="real_name"   property="realName"/>
+        <result column="phone"       property="phone"/>
+        <result column="role"        property="role"/>
+        <result column="dormitory"   property="dormitory"/>
+        <result column="room"        property="room"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 根据用户名查询用户（登录用） -->
+    <select id="findByUsername" resultMap="BaseResultMap">
+        SELECT * FROM `user` WHERE username = #{username}
+    </select>
+
+    <!-- 根据ID查询用户 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM `user` WHERE id = #{id}
+    </select>
+
+    <!-- 注册新用户 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user` (username, password, real_name, phone, role, dormitory, room)
+        VALUES (#{username}, #{password}, #{realName}, #{phone}, #{role}, #{dormitory}, #{room})
+    </insert>
+
+    <!-- 查询所有用户 -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM `user` ORDER BY create_time DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,33 @@
+# ==========================================
+# 宿舍烘干机管理系统 - 配置文件
+# ==========================================
+
+# 服务器端口配置
+server:
+  port: 8080
+
+# Spring 配置
+spring:
+  # 数据源配置（MySQL 8.0）
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/dorm_dryer_management?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: dormdryer
+    password: dryer123
+
+
+  # Thymeleaf 模板引擎配置
+  thymeleaf:
+    cache: false                      # 开发时关闭缓存，方便调试
+    prefix: classpath:/templates/     # 模板文件前缀
+    suffix: .html                     # 模板文件后缀
+    encoding: UTF-8                   # 编码格式
+    mode: HTML                        # 模板模式
+
+# MyBatis 配置
+mybatis:
+  mapper-locations: classpath:mapper/*.xml    # MyBatis XML映射文件位置
+  type-aliases-package: com.example.dormdryer.entity  # 实体类别名包
+  configuration:
+    map-underscore-to-camel-case: true        # 开启驼峰命名转换（user_id -> userId）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 控制台输出SQL日志

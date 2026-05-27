@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 故障报修表 MyBatis XML 映射文件 -->
+<mapper namespace="com.example.dormdryer.mapper.FaultReportMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.dormdryer.entity.FaultReport">
+        <id     column="id"          property="id"/>
+        <result column="user_id"     property="userId"/>
+        <result column="dryer_id"    property="dryerId"/>
+        <result column="description" property="description"/>
+        <result column="status"      property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <!-- 关联字段 -->
+        <result column="real_name"   property="realName"/>
+        <result column="dryer_no"    property="dryerNo"/>
+        <result column="location"    property="location"/>
+    </resultMap>
+
+    <!-- 根据用户ID查询报修列表（关联查询用户名和设备信息） -->
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT f.*, u.real_name, d.dryer_no, d.location
+        FROM fault_report f
+        LEFT JOIN `user` u ON f.user_id = u.id
+        LEFT JOIN dryer d ON f.dryer_id = d.id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.create_time DESC
+    </select>
+
+    <!-- 根据ID查询报修 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT f.*, u.real_name, d.dryer_no, d.location
+        FROM fault_report f
+        LEFT JOIN `user` u ON f.user_id = u.id
+        LEFT JOIN dryer d ON f.dryer_id = d.id
+        WHERE f.id = #{id}
+    </select>
+
+    <!-- 查询所有报修（管理员用） -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT f.*, u.real_name, d.dryer_no, d.location
+        FROM fault_report f
+        LEFT JOIN `user` u ON f.user_id = u.id
+        LEFT JOIN dryer d ON f.dryer_id = d.id
+        ORDER BY f.create_time DESC
+    </select>
+
+    <!-- 创建报修 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO fault_report (user_id, dryer_id, description, status)
+        VALUES (#{userId}, #{dryerId}, #{description}, #{status})
+    </insert>
+
+    <!-- 更新报修状态 -->
+    <update id="updateStatus">
+        UPDATE fault_report
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

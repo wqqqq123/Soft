@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生注册 - 宿舍烘干机管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .register-card { border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="row justify-content-center align-items-center" style="min-height: 100vh;">
+        <div class="col-md-6 col-lg-5">
+            <div class="card register-card border-0">
+                <div class="card-body p-5">
+                    <h3 class="text-center mb-1">学生注册</h3>
+                    <p class="text-center text-muted mb-4">创建您的烘干机使用账号</p>
+
+                    <form id="registerForm">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">学号 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="username"
+                                   placeholder="请输入您的学号" required maxlength="50">
+                            <div class="form-text">学号将作为您的登录账号</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="realName" class="form-label">真实姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="realName"
+                                   placeholder="请输入您的姓名" required maxlength="50">
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">密码 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="password"
+                                   placeholder="至少6位密码" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label for="confirmPassword" class="form-label">确认密码 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="confirmPassword"
+                                   placeholder="请再次输入密码" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">手机号码 <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="phone"
+                                   placeholder="请输入11位手机号" required maxlength="11">
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="dormitory" class="form-label">宿舍楼号</label>
+                                <select class="form-select" id="dormitory">
+                                    <option value="1号宿舍楼">1号宿舍楼</option>
+                                    <option value="2号宿舍楼">2号宿舍楼</option>
+                                    <option value="3号宿舍楼">3号宿舍楼</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="room" class="form-label">房间号</label>
+                                <input type="text" class="form-control" id="room"
+                                       placeholder="如：101" maxlength="20">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 mb-3">注 册</button>
+                        <div class="text-center">
+                            <span>已有账号？</span><a href="/login" class="text-decoration-none">返回登录</a>
+                        </div>
+                    </form>
+
+                    <div id="alertBox" class="alert alert-danger mt-3 d-none"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var username = document.getElementById('username').value.trim();
+        var realName = document.getElementById('realName').value.trim();
+        var password = document.getElementById('password').value;
+        var confirmPassword = document.getElementById('confirmPassword').value;
+        var phone = document.getElementById('phone').value.trim();
+        var dormitory = document.getElementById('dormitory').value;
+        var room = document.getElementById('room').value.trim();
+
+        // 表单验证
+        if (!username) { showError('请输入学号'); return; }
+        if (!realName) { showError('请输入真实姓名'); return; }
+        if (password.length < 6) { showError('密码至少6位'); return; }
+        if (password !== confirmPassword) { showError('两次输入的密码不一致'); return; }
+        if (!/^1[3-9]\d{9}$/.test(phone)) { showError('请输入正确的11位手机号码'); return; }
+
+        var formData = new URLSearchParams();
+        formData.append('username', username);
+        formData.append('password', password);
+        formData.append('realName', realName);
+        formData.append('phone', phone);
+        formData.append('dormitory', dormitory);
+        formData.append('room', room);
+
+        fetch('/api/user/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.code === 200) {
+                alert('注册成功！即将跳转到登录页面');
+                window.location.href = '/login';
+            } else {
+                showError(data.message);
+            }
+        })
+        .catch(function() { showError('网络错误，请稍后重试'); });
+    });
+
+    function showError(msg) {
+        var box = document.getElementById('alertBox');
+        box.textContent = msg;
+        box.classList.remove('d-none');
+    }
+</script>
+</body>
+</html>
